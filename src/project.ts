@@ -157,7 +157,18 @@ export async function readCodingTranscripts(file: string) {
       }
       continue
     }
-    const parents = row.attribute(isGtf ? 'transcript_id' : 'parent')
+    let parents = row.attribute(isGtf ? 'transcript_id' : 'parent')
+    // a CDS with no Parent, as a prokaryote's annotation writes one, is the
+    // transcript itself
+    if (!isGtf && parents.length === 0) {
+      const [id] = row.attribute('id')
+      if (id) {
+        const [name] = row.attribute('name')
+        const [gene] = row.attribute('gene')
+        gff3Features.set(id, { name, gene })
+        parents = [id]
+      }
+    }
     const [protein] = row.attribute('protein_id')
     const [product] = row.attribute('product')
     const [gtfGene] = isGtf

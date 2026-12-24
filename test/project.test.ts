@@ -320,3 +320,16 @@ test('an ID as written beats another ID with its version dropped', async () => {
   expect(findTranscript(lookup, 'AT1G01010.2')!.id).toBe('AT1G01010.2')
   expect(findTranscript(lookup, 'AT1G01010')).toBeUndefined()
 })
+
+// Prokka writes a gene's CDS alone, and names the protein by its ID
+test('a GFF3 CDS with no Parent is its own transcript', async () => {
+  const { lookup } = await readCodingTranscripts(
+    tmpFile(
+      'genes.gff3',
+      'ctgA\t.\tCDS\t1\t30\t.\t+\t0\tID=PROKKA_1;Name=dnaA;gene=dnaA\n',
+    ),
+  )
+  const transcript = findTranscript(lookup, 'PROKKA_1')!
+  expect(transcript).toMatchObject({ name: 'dnaA', gene: 'dnaA' })
+  expect(projectResidues(transcript, 2, 3)).toEqual([{ start: 3, end: 9 }])
+})
