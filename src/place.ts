@@ -49,7 +49,7 @@ export async function placeProteinFeatures(
   calls: string,
   { sources, gff3 = false }: { sources?: string[]; gff3?: boolean } = {},
 ): Promise<PlacedFeatures> {
-  const { lookup, transcripts, codingTranscripts } =
+  const { lookup, loci, transcripts, codingTranscripts } =
     await readCodingTranscripts(annotation)
   if (transcripts === 0) {
     throw new Error(
@@ -89,11 +89,12 @@ export async function placeProteinFeatures(
     { call: ProteinCall; transcript: CodingTranscript }
   >()
   for (const call of parsed) {
-    const transcript = findTranscript(lookup, call.protein)
-    if (transcript) {
+    const found = findTranscript(loci, call.protein)
+    for (const transcript of found ?? []) {
       const renamed = { ...call, protein: transcript.id }
       resolved.set(JSON.stringify(renamed), { call: renamed, transcript })
-    } else {
+    }
+    if (!found) {
       unmatched.add(call.protein)
     }
   }

@@ -9,6 +9,7 @@ import {
   evalueScore,
   findTranscript,
   parseCall,
+  placeProteinFeatures,
   projectResidues,
   readCodingTranscripts,
   readLines,
@@ -332,4 +333,90 @@ test('a GFF3 CDS with no Parent is its own transcript', async () => {
   const transcript = findTranscript(lookup, 'PROKKA_1')!
   expect(transcript).toMatchObject({ name: 'dnaA', gene: 'dnaA' })
   expect(projectResidues(transcript, 2, 3)).toEqual([{ start: 3, end: 9 }])
+})
+
+const place = async (genes: string, proteins: string[], gff3Out = false) =>
+  placeProteinFeatures(
+    tmpFile(genes.includes('gene_id "') ? 'genes.gtf' : 'genes.gff3', genes),
+    tmpFile(
+      'calls.tsv',
+      proteins
+        .map(p => `${p}\tm\t20\tPfam\tPF1\tdom\t1\t5\t1E-5\tT\td`)
+        .join('\n'),
+    ),
+    { gff3: gff3Out },
+  )
+
+test('a transcript ID on two contigs is a transcript on each', async () => {
+  const row = (contig: string, type: string, start: number) =>
+    `${contig}\t.\t${type}\t${start}\t${start + 29}\t.\t+\t0\tgene_id "g"; transcript_id "t";`
+  const gtf = [
+    row('chrX', 'exon', 101),
+    row('chrX', 'CDS', 101),
+    row('chrY', 'exon', 9001),
+    row('chrY', 'CDS', 9001),
+    '',
+  ].join('\n')
+  const bed = await place(gtf, ['t'])
+  expect(bed.lines.map(l => l.split('\t').slice(0, 3))).toEqual([
+    ['chrX', '100', '115'],
+    ['chrY', '9000', '9015'],
+  ])
+  expect(bed.lines.map(l => l.split('\t')[15])).toEqual(['t', 't'])
+
+  const { lines } = await place(gtf, ['t'], true)
+  const column9 = (type: string) =>
+    lines.map(l => l.split('\t')).filter(c => c[2] === type)
+  expect(column9('mRNA').map(c => c[8])).toEqual([
+    'ID=t;Name=t;gene=g',
+    'ID=t_chrY;Name=t;gene=g',
+  ])
+  expect(column9('exon').map(c => [c[0], c[8]])).toEqual([
+    ['chrX', 'Parent=t'],
+    ['chrY', 'Parent=t_chrY'],
+  ])
+  expect(column9('protein_match').map(c => c[8]!.split(';')[1])).toEqual([
+    'Parent=t',
+    'Parent=t_chrY',
+  ])
+})
+
+// NCBI gives identical prokaryote proteins one WP_ accession
+test('a protein_id on several loci puts its domains on each', async () => {
+  const gff = [
+    'c\t.\tCDS\t1\t30\t.\t+\t0\tID=a;Parent=gene-a;protein_id=WP_1.1',
+    'c\t.\tCDS\t101\t130\t.\t+\t0\tID=b;Parent=gene-b;protein_id=WP_1.1',
+    '',
+  ].join('\n')
+  for (const name of ['WP_1.1', 'WP_1']) {
+    const { lines } = await place(gff, [name])
+    expect(lines.map(l => l.split('\t')[15])).toEqual(['gene-a', 'gene-b'])
+  }
+})
+
+test('a version dropped from two different names matches neither', async () => {
+  const { loci } = await readCodingTranscripts(
+    tmpFile(
+      'genes.gff3',
+      'c\t.\tCDS\t1\t30\t.\t+\t0\tParent=A.1\nc\t.\tCDS\t1\t30\t.\t+\t0\tParent=A.2\n',
+    ),
+  )
+  expect(findTranscript(loci, 'A')).toBeUndefined()
+})
+
+const EXPECTED = [
+  'ctgA\t.\tmRNA\t101\t230\t.\t+\t.\tID=rna-XM_1.1;Name=XM_1.1;protein_id=XP_1.1',
+  'ctgA\t.\tCDS\t101\t130\t.\t+\t0\tParent=rna-XM_1.1',
+  'ctgA\tPfam\tprotein_match\t101\t115\t1E-5\t+\t.\tID=rna-XM_1.1:PF1:1-5;Parent=rna-XM_1.1;Name=dom;accession=PF1;description=dom;proteinStart=1;proteinEnd=5',
+  'ctgA\t.\tCDS\t201\t230\t.\t+\t0\tParent=rna-XM_1.1',
+  'ctgA\t.\tmRNA\t301\t430\t.\t-\t.\tID=minus;Name=minus',
+  'ctgA\t.\tCDS\t301\t330\t.\t-\t0\tParent=minus',
+  'ctgA\t.\tCDS\t401\t430\t.\t-\t0\tParent=minus',
+  'ctgB\t.\tmRNA\t11\t40\t.\t+\t.\tID=partial;Name=partial',
+  'ctgB\t.\tCDS\t11\t40\t.\t+\t1\tParent=partial',
+]
+
+test('a file with one locus per ID is written as before', async () => {
+  const { lines } = await place(gff3, ['XP_1.1'], true)
+  expect(lines).toEqual(EXPECTED)
 })

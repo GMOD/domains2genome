@@ -14,6 +14,19 @@ else the file holds, and so in how a browser draws it.
 Choose BED12 to add domains to a browser that already shows the genes, or to use
 them in other tools. Choose GFF3 to see which isoform carries which domain.
 
+## One protein on several loci
+
+A call goes on every transcript its protein name stands for, so it takes a row
+at each. Genes of a prokaryote can share a `protein_id`, as can the chrX and
+chrY copies of a pseudoautosomal gene.
+
+A transcript ID on two contigs is one transcript on each. The first in the file
+keeps the ID, and in GFF3 the others are `<ID>_<contig>` (`t1_ctgB`). Labels
+stay as the annotation writes them.
+
+Two copies of an ID on one contig cannot be told from one transcript with many
+rows, and are read as one. Give a duplicated gene its own IDs.
+
 ## BED12
 
 Rows are sorted by contig and start, under a `#` line naming the columns, so

@@ -97,11 +97,20 @@ interface Gff3Feature {
   parent?: string
 }
 
-function geneLabel(features: Map<string, Gff3Feature>, id: string) {
-  const feature = features.get(id)
+// an ID names one feature per contig
+const onContig = (refName: string, id: string) => `${refName}\t${id}`
+
+function geneLabel(
+  features: Map<string, Gff3Feature>,
+  refName: string,
+  id: string,
+) {
+  const feature = features.get(onContig(refName, id))
   const parent = feature?.parent
   const parentName =
-    parent === undefined ? undefined : features.get(parent)?.name
+    parent === undefined
+      ? undefined
+      : features.get(onContig(refName, parent))?.name
   return parentName ?? feature?.gene ?? parent
 }
 
@@ -124,12 +133,62 @@ function proteinKeys(ids: string[]) {
   )
 }
 
-/** Reads the CDS rows of a GFF3 or GTF into coding transcripts, keyed by every name their protein might go by. */
+function addTo<T>(map: Map<string, Set<T>>, key: string, values: Iterable<T>) {
+  const set = map.get(key) ?? new Set<T>()
+  for (const value of values) {
+    set.add(value)
+  }
+  map.set(key, set)
+  return set
+}
+
+/**
+ * The transcripts each protein name stands for. A name as written takes every
+ * transcript that carries it. A form with its prefix or version dropped counts
+ * where one written name accounts for all of them: AT1G01010 from .1 and .2 is
+ * neither's.
+ */
+function lociByName(
+  entries: { transcript: CodingTranscript; aliases: string[] }[],
+  writtenIds: Map<CodingTranscript, string>,
+) {
+  const exact = new Map<string, Set<CodingTranscript>>()
+  for (const { transcript, aliases } of entries) {
+    for (const id of [writtenIds.get(transcript)!, ...aliases]) {
+      addTo(exact, id, [transcript])
+    }
+  }
+  const loose = new Map<string, Set<CodingTranscript>>()
+  const widest = new Map<string, number>()
+  for (const [id, transcripts] of exact) {
+    for (const key of proteinKeys([id])) {
+      addTo(loose, key, transcripts)
+      widest.set(key, Math.max(widest.get(key) ?? 0, transcripts.size))
+    }
+  }
+  const loci = new Map<string, CodingTranscript[]>()
+  for (const [key, transcripts] of loose) {
+    if (transcripts.size === widest.get(key)) {
+      loci.set(key, [...transcripts])
+    }
+  }
+  for (const [id, transcripts] of exact) {
+    loci.set(id, [...transcripts])
+  }
+  return loci
+}
+
+/**
+ * Reads the CDS rows of a GFF3 or GTF into coding transcripts, one for each
+ * contig an ID is on. `loci` maps every name their protein might go by to all
+ * of them, and `lookup` to the first.
+ */
 export async function readCodingTranscripts(file: string) {
   const byTranscript = new Map<
     string,
     { transcript: CodingTranscript; aliases: string[] }
   >()
+  const writtenIds = new Map<CodingTranscript, string>()
   const gff3Features = new Map<string, Gff3Feature>()
   const exonsByParent = new Map<string, { start: number; end: number }[]>()
   for await (const line of readLines(file)) {
@@ -141,9 +200,10 @@ export async function readCodingTranscripts(file: string) {
     const row = isGtf ? gtfRow(cols) : parseGff3Row(line)
     if (row.type === 'exon') {
       for (const parent of row.attribute(isGtf ? 'transcript_id' : 'parent')) {
-        const exons = exonsByParent.get(parent) ?? []
+        const key = onContig(row.refName, parent)
+        const exons = exonsByParent.get(key) ?? []
         exons.push({ start: row.start, end: row.end })
-        exonsByParent.set(parent, exons)
+        exonsByParent.set(key, exons)
       }
       continue
     }
@@ -153,7 +213,7 @@ export async function readCodingTranscripts(file: string) {
         const [name] = row.attribute('name')
         const [gene] = row.attribute('gene')
         const [parent] = row.attribute('parent')
-        gff3Features.set(id, { name, gene, parent })
+        gff3Features.set(onContig(row.refName, id), { name, gene, parent })
       }
       continue
     }
@@ -165,7 +225,7 @@ export async function readCodingTranscripts(file: string) {
       if (id) {
         const [name] = row.attribute('name')
         const [gene] = row.attribute('gene')
-        gff3Features.set(id, { name, gene })
+        gff3Features.set(onContig(row.refName, id), { name, gene })
         parents = [id]
       }
     }
@@ -186,7 +246,8 @@ export async function readCodingTranscripts(file: string) {
       phase: row.phase,
     }
     for (const parent of parents) {
-      const entry = byTranscript.get(parent) ?? {
+      const key = onContig(row.refName, parent)
+      const entry = byTranscript.get(key) ?? {
         transcript: {
           id: parent,
           name: parent,
@@ -202,8 +263,9 @@ export async function readCodingTranscripts(file: string) {
         },
         aliases: [],
       }
-      byTranscript.set(parent, entry)
+      byTranscript.set(key, entry)
       const { transcript } = entry
+      writtenIds.set(transcript, parent)
       if (protein !== undefined) {
         transcript.protein = protein
       }
@@ -219,62 +281,56 @@ export async function readCodingTranscripts(file: string) {
       entry.aliases.push(...aliases)
     }
   }
-  for (const [parent, exons] of exonsByParent) {
-    const entry = byTranscript.get(parent)
+  for (const [key, exons] of exonsByParent) {
+    const entry = byTranscript.get(key)
     if (entry) {
       entry.transcript.exons = exons.toSorted((a, b) => a.start - b.start)
     }
   }
+  const entries = [...byTranscript.values()]
+  const nameOf = ({ refName }: CodingTranscript, id: string) =>
+    gff3Features.get(onContig(refName, id))?.name
   // a Name another transcript writes, as its Name or its ID, is not the
   // transcript's alone
-  const nameCounts = new Map<string, number>()
-  for (const id of byTranscript.keys()) {
-    const name = gff3Features.get(id)?.name
-    for (const written of name && name !== id ? [id, name] : [id]) {
-      nameCounts.set(written, (nameCounts.get(written) ?? 0) + 1)
+  const nameWriters = new Map<string, Set<string>>()
+  for (const { transcript } of entries) {
+    const id = writtenIds.get(transcript)!
+    for (const written of [id, nameOf(transcript, id) ?? id]) {
+      addTo(nameWriters, written, [id])
     }
   }
-  // an ID as written beats one with its prefix or version dropped, and a
-  // dropped form two transcripts share (AT1G01010 from .1 and .2) is neither's
-  const lookup = new Map<string, CodingTranscript>()
-  const loose = new Map<string, CodingTranscript | null>()
-  for (const { transcript, aliases } of byTranscript.values()) {
-    const name = gff3Features.get(transcript.id)?.name
-    if (name && nameCounts.get(name) === 1) {
+  // output IDs are unique: a copy on a second contig takes the contig's name
+  const taken = new Set(writtenIds.values())
+  const seen = new Set<string>()
+  for (const { transcript } of entries) {
+    const id = writtenIds.get(transcript)!
+    const name = nameOf(transcript, id)
+    if (name && nameWriters.get(name)?.size === 1) {
       transcript.name = name
     }
-    const gene = geneLabel(gff3Features, transcript.id)
-    if (gene !== undefined) {
-      transcript.gene = gene
+    transcript.gene =
+      geneLabel(gff3Features, transcript.refName, id) ?? transcript.gene
+    if (seen.has(id)) {
+      let unique = `${id}_${transcript.refName}`
+      for (let n = 2; taken.has(unique); n++) {
+        unique = `${id}_${transcript.refName}_${n}`
+      }
+      taken.add(unique)
+      transcript.id = unique
     }
-    const ids = [transcript.id, ...aliases]
-    for (const id of ids) {
-      lookup.set(id, transcript)
-    }
-    for (const key of proteinKeys(ids)) {
-      const claimed = loose.get(key)
-      loose.set(
-        key,
-        claimed === undefined || claimed === transcript ? transcript : null,
-      )
-    }
+    seen.add(id)
   }
-  for (const [key, transcript] of loose) {
-    if (transcript && !lookup.has(key)) {
-      lookup.set(key, transcript)
-    }
-  }
+  const loci = lociByName(entries, writtenIds)
   return {
-    lookup,
-    transcripts: byTranscript.size,
-    codingTranscripts: [...byTranscript.values()].map(e => e.transcript),
+    lookup: new Map([...loci].map(([name, [first]]) => [name, first!])),
+    loci,
+    transcripts: entries.length,
+    codingTranscripts: entries.map(e => e.transcript),
   }
 }
 
-export function findTranscript(
-  lookup: Map<string, CodingTranscript>,
-  protein: string,
-) {
+/** What `lookup` or `loci` holds for a protein, under any spelling of its name */
+export function findTranscript<T>(lookup: Map<string, T>, protein: string) {
   for (const key of proteinKeys([protein])) {
     const hit = lookup.get(key)
     if (hit) {
