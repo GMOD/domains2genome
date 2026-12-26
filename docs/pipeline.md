@@ -41,7 +41,7 @@ nextflow run ebi-pf-team/interproscan6 -r 6.0.3.0 -profile docker \
 ## 2b. Or call Pfam domains with HMMER
 
 ```bash
-# once: Pfam's models, pressed for hmmscan (about 1.5 GB)
+# once: Pfam's models, pressed for hmmscan (7.3 GB in release 39.0)
 curl -fLO https://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.hmm.gz
 gunzip Pfam-A.hmm.gz
 hmmpress Pfam-A.hmm
@@ -53,8 +53,9 @@ hmmscan --cut_ga --cpu 4 --noali --domtblout pfam.domtblout \
 `--cut_ga` applies Pfam's curated threshold for each family, as InterPro does.
 HMMER reports every family that clears it, so related families stack on one
 stretch of protein; where two hits overlap by more than half, domains2genome
-keeps the lower E-value. (`pfam_scan` and InterProScan only resolve hits within
-one Pfam clan.) `hmmsearch --domtblout` output reads too.
+keeps the lower E-value. (`pfam_scan` only resolves hits within one Pfam clan.)
+Domains are placed by HMMER's alignment coordinates, as InterProScan reports
+them, not its longer envelope. `hmmsearch --domtblout` output reads too.
 
 hmmscan keeps about two cores busy whatever `--cpu` asks, so for a whole
 proteome, split the proteins and scan the parts at once:

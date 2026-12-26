@@ -410,8 +410,10 @@ export function parseCall(
     : [cols[3]!, cols[4]!, cols[0]!]
   return {
     protein,
-    start: +cols[19]!,
-    end: +cols[20]!,
+    // the alignment, as InterProScan reports; the envelope beside it can run
+    // tens of residues past the match
+    start: +cols[17]!,
+    end: +cols[18]!,
     accession,
     name,
     // the description column is the target's, which from hmmsearch is the
@@ -426,8 +428,8 @@ export function parseCall(
  * HMMER reports every family that clears its threshold, so related families
  * (SH3_1, SH3_2, SH3_9) stack on one stretch of protein. Where two hits on a
  * protein share more than half the shorter one, the lower E-value wins,
- * whatever their Pfam clans: pfam_scan and InterProScan resolve only hits in
- * one clan, which needs Pfam's clan file. Calls from InterProScan pass
+ * whatever their Pfam clans: pfam_scan resolves only hits in one clan, which
+ * needs Pfam's clan file. Calls from InterProScan pass
  * through, already resolved.
  */
 export const compareStrings = (a: string, b: string) =>

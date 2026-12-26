@@ -182,8 +182,8 @@ test('a HMMER row names the protein on whichever side it sits, and hmmsearch giv
   const isProtein = (id: string) => id === 'XP_1.1'
   const expected = {
     protein: 'XP_1.1',
-    start: 3,
-    end: 10,
+    start: 4,
+    end: 9,
     accession: 'PF00069.29',
     name: 'Pkinase',
     description: 'Protein kinase domain',
@@ -287,6 +287,22 @@ test('the best of overlapping HMMER hits wins; InterProScan calls pass through',
     { ...hit('PF1', 10, 60, '1'), source: 'Pfam' },
   ])
   expect(kept.map(k => k.name).sort()).toEqual(['PF1', 'SH2', 'SH3_2'])
+})
+
+// XP_006561370.1, a honey bee fusion of two proteins: the envelopes overlap by
+// most of SET, the alignments by less than half
+test('hits whose envelopes overlap but whose alignments barely do are both kept', () => {
+  const rows = [
+    'GTP_EFTU PF00009.34 188 XP_006561370.1 - 949 2.7e-27 96.1 0 1 1 4.8e-24 4.0e-20 72.7 0 43 187 546 734 522 735 0.9 Elongation factor Tu GTP binding domain',
+    'SET PF00856.35 105 XP_006561370.1 - 949 7.3e-07 30.1 0 1 1 8.7e-11 7.3e-07 30.1 0 1 62 507 577 507 612 0.9 SET domain',
+  ]
+  const kept = bestOfOverlappingHmmerHits(
+    rows.map(row => parseCall(row, id => id === 'XP_006561370.1')!),
+  )
+  expect(kept.map(k => [k.name, k.start, k.end])).toEqual([
+    ['GTP_EFTU', 546, 734],
+    ['SET', 507, 577],
+  ])
 })
 
 test('overlapping HMMER hits tied on E-value keep the same winner in any order', () => {
