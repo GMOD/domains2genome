@@ -1,3 +1,13 @@
+## [2.7.0](https://github.com/GMOD/domains2genome/compare/v2.6.0...v2.7.0) (2026-12-26)
+
+### Chores
+
+- The nested pairs name their Pfam release, and the script stops on an empty list ([e0b1cbf](https://github.com/GMOD/domains2genome/commit/e0b1cbff8abff8aba7797d2407c6384993326c6d))
+
+### Features
+
+- Keep a HMMER domain Pfam lists as nested in the one around it ([9a8d116](https://github.com/GMOD/domains2genome/commit/9a8d116a7993b8dee60033b8c83a53679039c611))
+
 ## [2.6.0](https://github.com/GMOD/domains2genome/compare/v2.5.0...v2.6.0) (2026-12-26)
 
 ### Documentation
