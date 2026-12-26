@@ -1,7 +1,9 @@
 # Output formats
 
 Both formats hold the same domains, placed the same way. They differ in what
-else the file holds, and so in how a browser draws it.
+else the file holds, and so in how a browser draws it. In both, a domain nested
+in another comes after it, so a browser that draws in file order puts the nested
+one on top.
 
 |                            | BED12 (default)                                               | GFF3 (`--gff3`)                                                                      |
 | -------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

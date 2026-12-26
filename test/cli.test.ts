@@ -176,6 +176,26 @@ test('the same calls in any order write the same BED', () => {
   expect(reversed.stdout).toBe(forward.stdout)
 })
 
+// both start at residue 1, and on the first exon their blocks are the same
+test.each([
+  [[], ['OUTER', 'INNER']],
+  [['--gff3'], ['CDS', 'OUTER', 'INNER', 'CDS', 'OUTER', 'INNER']],
+])('a nested domain is written after the one around it %j', (flags, order) => {
+  const row = (name: string, end: number, evalue: string) =>
+    `XP_1.1\tm\t20\tPfam\t${name}\t${name}\t1\t${end}\t${evalue}\tT\td\t-\t-`
+  const r = run(['genes.gff3', 'calls.tsv', ...flags], {
+    'genes.gff3': gff3.replace(/^ctgA.*\t-\t.*\n|^ctgB.*\n/gm, ''),
+    'calls.tsv': [row('INNER', 12, '1E-5'), row('OUTER', 20, '1E-9')].join(
+      '\n',
+    ),
+  })
+  expect(
+    r.stdout
+      .split('\n')
+      .flatMap(line => /OUTER|INNER|\tCDS\t/.exec(line)?.[0].trim() ?? []),
+  ).toEqual(order)
+})
+
 test('a protein named two ways is one protein: its calls are placed once, and its HMMER hits filtered together', () => {
   const pfam = calls.split('\n')[0]!
   const tsv = run(['genes.gff3', 'calls.tsv', '--gff3'], {

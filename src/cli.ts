@@ -25,7 +25,8 @@ Examples:
 
 The calls name each protein by its transcript ID, its CDS protein_id, or its
 CDS ID, as gffread -y, NCBI and Ensembl protein FASTA all do. Where HMMER hits
-on one protein overlap by more than half, the lowest E-value is kept.`
+on one protein overlap by more than half, the lowest E-value is kept, except
+that a domain Pfam lists as nested in another stays with it.`
 
 async function main() {
   const { values, positionals } = parseArgs({

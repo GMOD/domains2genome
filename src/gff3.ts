@@ -14,8 +14,10 @@ export interface PlacedCall {
 export interface Gff3Row {
   refName: string
   start: number
-  /** a parent sorts before the children that start where it does */
-  depth: 0 | 1
+  /** of rows that start together, a transcript sorts first, then its exons and CDS, then its protein features */
+  depth: 0 | 1 | 2
+  /** a protein feature's length: of two that start together the longer sorts first */
+  residues: number
   line: string
 }
 
@@ -48,6 +50,7 @@ function gff3Row(
     score = '.',
     phase = '.',
     depth,
+    residues = 0,
     pairs,
   }: {
     source?: string
@@ -56,7 +59,8 @@ function gff3Row(
     end: number
     score?: string
     phase?: string
-    depth: 0 | 1
+    depth: 0 | 1 | 2
+    residues?: number
     pairs: [string, string | number][]
   },
 ): Gff3Row {
@@ -64,6 +68,7 @@ function gff3Row(
     refName: transcript.refName,
     start,
     depth,
+    residues,
     line: [
       columnValue(transcript.refName),
       columnValue(isStated(source) ? source : '.'),
@@ -140,7 +145,8 @@ export function proteinMatchGff3Rows({
       start: block.start,
       end: block.end,
       score: call.evalue,
-      depth: 1,
+      depth: 2,
+      residues: call.end - call.start + 1,
       pairs: [
         ['ID', id],
         ['Parent', transcript.id],

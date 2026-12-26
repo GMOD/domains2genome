@@ -81,7 +81,7 @@ CDS, which usually means the proteins came from another annotation.
 | `readCodingTranscripts`      | reads a GFF3 or GTF into coding transcripts, and by every name their protein goes by: `lookup` the first transcript, `loci` all of them |
 | `findTranscript`             | finds a protein in `lookup` or `loci`, also without a `.N` version or a `cds-` prefix                                                   |
 | `parseCall`                  | reads one line of InterProScan TSV or GFF3, or of HMMER `--domtblout`, into a `ProteinCall`                                             |
-| `bestOfOverlappingHmmerHits` | keeps the lowest E-value where HMMER hits on one protein overlap by more than half                                                      |
+| `bestOfOverlappingHmmerHits` | keeps the lowest E-value where HMMER hits on one protein overlap by more than half, and both hits of a pair Pfam lists as nested        |
 | `projectResidues`            | the genome blocks under a 1-based, inclusive residue range, in genome order                                                             |
 | `bedLine`, `BED_HEADER`      | a placed call as a BED12 row, and the column names                                                                                      |
 | `transcriptGff3Rows`         | a coding transcript as GFF3 `mRNA`, `exon` and `CDS` rows                                                                               |

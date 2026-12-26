@@ -130,15 +130,19 @@ export async function placeProteinFeatures(
         refName: transcript.refName,
         start: blocks[0]!.start,
         depth: 0,
+        residues: call.end - call.start + 1,
         line: bedLine(transcript, call, blocks),
       }))
-  // the whole line breaks a tie, so the same calls in any order (hmmscan
-  // chunks concatenated, say) write the same file
+  // the longer of two features sorts first, so a browser drawing in file order
+  // puts a nested domain over the one around it. The whole line breaks a last
+  // tie, so the same calls in any order (hmmscan chunks concatenated, say)
+  // write the same file
   rows.sort(
     (a, b) =>
       compareStrings(a.refName, b.refName) ||
       a.start - b.start ||
       a.depth - b.depth ||
+      b.residues - a.residues ||
       compareStrings(a.line, b.line),
   )
   return {

@@ -5,6 +5,8 @@ import { createGunzip } from 'node:zlib'
 import { getAttribute, parseFeatureLazy } from '@gmod/gff-nostream'
 import { proteinRangeToGenome } from 'g2p_mapper'
 
+import { NESTED_PAIRS } from './nested.generated.ts'
+
 import type { Readable } from 'node:stream'
 import type { Feat } from 'g2p_mapper'
 
@@ -424,14 +426,6 @@ export function parseCall(
   }
 }
 
-/**
- * HMMER reports every family that clears its threshold, so related families
- * (SH3_1, SH3_2, SH3_9) stack on one stretch of protein. Where two hits on a
- * protein share more than half the shorter one, the lower E-value wins,
- * whatever their Pfam clans: pfam_scan resolves only hits in one clan, which
- * needs Pfam's clan file. Calls from InterProScan pass
- * through, already resolved.
- */
 export const compareStrings = (a: string, b: string) =>
   a < b ? -1 : a > b ? 1 : 0
 
@@ -444,6 +438,27 @@ const byEvalue = (a: ProteinCall, b: ProteinCall) =>
   a.start - b.start ||
   a.end - b.end
 
+const nestedPairs = new Set(NESTED_PAIRS)
+
+const contains = (outer: ProteinCall, inner: ProteinCall) =>
+  outer.start <= inner.start && outer.end >= inner.end
+
+function isNestedPair(a: ProteinCall, b: ProteinCall) {
+  const [x, y] = [withoutVersion(a.accession), withoutVersion(b.accession)]
+  return (
+    (contains(a, b) || contains(b, a)) &&
+    (nestedPairs.has(`${x} ${y}`) || nestedPairs.has(`${y} ${x}`))
+  )
+}
+
+/**
+ * HMMER reports every family that clears its threshold, so related families
+ * (SH3_1, SH3_2, SH3_9) stack on one stretch of protein. Where two hits on a
+ * protein share more than half the shorter one, the lower E-value wins,
+ * whatever their Pfam clans. Both stay where one lies inside the other and
+ * Pfam lists the two families as nested, the exemption InterProScan makes.
+ * Calls from InterProScan pass through, already resolved.
+ */
 export function bestOfOverlappingHmmerHits(calls: ProteinCall[]) {
   const kept: ProteinCall[] = []
   const byProtein = new Map<string, ProteinCall[]>()
@@ -463,7 +478,7 @@ export function bestOfOverlappingHmmerHits(calls: ProteinCall[]) {
         const shared =
           Math.min(a.end, hit.end) - Math.max(a.start, hit.start) + 1
         const shorter = Math.min(a.end - a.start, hit.end - hit.start) + 1
-        return shared * 2 > shorter
+        return shared * 2 > shorter && !isNestedPair(a, hit)
       })
       if (!clashes) {
         accepted.push(hit)

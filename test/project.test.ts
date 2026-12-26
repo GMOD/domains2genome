@@ -305,6 +305,20 @@ test('hits whose envelopes overlap but whose alignments barely do are both kept'
   ])
 })
 
+// XP_623071.1: IMPDH's alignment runs over the two CBS domains inserted in it
+test('a domain Pfam lists as nested in the one around it is kept', () => {
+  const impdh = { ...hit('IMPDH', 32, 513, '1e-139'), accession: 'PF00478.31' }
+  const cbs = { ...hit('CBS', 119, 166, '5e-7'), accession: 'PF00571.35' }
+  const names = (calls: Parameters<typeof bestOfOverlappingHmmerHits>[0]) =>
+    bestOfOverlappingHmmerHits(calls).map(k => k.name)
+  expect(names([impdh, cbs])).toEqual(['IMPDH', 'CBS'])
+  // the outer domain is as safe when the nested one scores better
+  expect(names([{ ...impdh, evalue: '1' }, cbs])).toEqual(['CBS', 'IMPDH'])
+  // an unlisted family inside IMPDH, and a listed one that only straddles it
+  expect(names([impdh, { ...cbs, accession: 'PF03060.21' }])).toEqual(['IMPDH'])
+  expect(names([impdh, { ...cbs, start: 480, end: 530 }])).toEqual(['IMPDH'])
+})
+
 test('overlapping HMMER hits tied on E-value keep the same winner in any order', () => {
   const tied = [hit('SH3_2', 12, 62, '1e-10'), hit('SH3_1', 10, 60, '1e-10')]
   expect(bestOfOverlappingHmmerHits(tied).map(k => k.name)).toEqual(['SH3_1'])
