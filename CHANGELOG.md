@@ -1,3 +1,39 @@
+## [2.5.0](https://github.com/GMOD/domains2genome/compare/v2.4.0...v2.5.0) (2026-12-26)
+
+### Bug Fixes
+
+- Hmmsearch rows no longer take the protein's FASTA header as the domain description ([8d0d507](https://github.com/GMOD/domains2genome/commit/8d0d507f30aaacf93dc2a5c3317e1c07451f0199))
+- Overlapping HMMER hits tied on E-value keep the same winner whatever the input order ([55b9ca6](https://github.com/GMOD/domains2genome/commit/55b9ca69aea8d1e6599a9eda442d0d1d074f267b))
+- A protein named two ways is placed once and filtered as one protein ([abfa90d](https://github.com/GMOD/domains2genome/commit/abfa90de059ed16dc6849a1637944d9064f907f9))
+- A calls file with no readable call names the formats; --help goes to stdout; an empty --source keeps every analysis ([0523db5](https://github.com/GMOD/domains2genome/commit/0523db5d444e11a3120c7a22c79e714571fb42c7))
+- Engines asks for Node 20, which Array.prototype.toSorted needs ([e71c8af](https://github.com/GMOD/domains2genome/commit/e71c8af1f9034c3147241bd8773e3a315228792a))
+
+### Chores
+
+- Drop persisted checkout credentials and the publish job's cache ([86a1ed0](https://github.com/GMOD/domains2genome/commit/86a1ed0e8c5c4f826eb2e2b478df647cb2daeb56))
+
+### Documentation
+
+- Tighten the README, and say hmmsearch output reads too ([fcfddc6](https://github.com/GMOD/domains2genome/commit/fcfddc6480bfe376f43dfe99fc2fd9af1b39a97a))
+- Lead the README with command-line usage, compare BED12 with GFF3, and move library use to docs/library.md ([c8ee315](https://github.com/GMOD/domains2genome/commit/c8ee315dab426bd32284958f840e58fa7523b59b))
+- Show the honey bee vav figure from JBrowse 2, with links to the live view and the tutorial ([7a223db](https://github.com/GMOD/domains2genome/commit/7a223db4b3f0286c1c9112f458a4642b7d50de11))
+- How to load the domains in JBrowse 1, tested on 1.17 ([ee786ed](https://github.com/GMOD/domains2genome/commit/ee786ed0f22376e53678d8fc181606672ba9fad6))
+- A minimal README with a screenshot of each output, and the rest in docs/ ([aa7d4e3](https://github.com/GMOD/domains2genome/commit/aa7d4e3ac29bce5c5a52f99bfce85b4c5250fa3d))
+
+### Features
+
+- --gff3 names each mRNA's gene in a gene attribute ([68cfe25](https://github.com/GMOD/domains2genome/commit/68cfe2534d66545c1b155e8a9a208722574c76bd))
+
+### Other Changes
+
+- Bump deps, drop unused dev deps and stale ignores ([5cc7011](https://github.com/GMOD/domains2genome/commit/5cc70110e6277c80ea86641329892af1e89be20d))
+- Place domains on a GFF3 CDS that has no Parent ([66dc3d9](https://github.com/GMOD/domains2genome/commit/66dc3d927f6169c682a210c9ea97fcaf5f05d1b1))
+- Place a call on every locus its protein name stands for ([43c945d](https://github.com/GMOD/domains2genome/commit/43c945d918c2215a2540f39dd8e6813e6e0555bf))
+
+### Refactoring
+
+- Name the GFF3 reader parseGff3Row, apart from the writer, and default the writer's empty columns ([41e6beb](https://github.com/GMOD/domains2genome/commit/41e6beb72d7ff97a2a5cadd1a0e2d7b920af4b8e))
+
 ## [2.4.0](https://github.com/GMOD/domains2genome/compare/v2.3.0...v2.4.0) (2026-11-02)
 
 ### Features
