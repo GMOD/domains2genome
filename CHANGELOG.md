@@ -1,3 +1,14 @@
+## [2.6.0](https://github.com/GMOD/domains2genome/compare/v2.5.0...v2.6.0) (2026-12-26)
+
+### Documentation
+
+- The JBrowse GFF3 link states its rows and marks ([76b2700](https://github.com/GMOD/domains2genome/commit/76b270001d01993c5cc2471dcc73cb4907fd1ba7))
+- ProteinStart and proteinEnd are the alignment's for HMMER calls only ([2baa54b](https://github.com/GMOD/domains2genome/commit/2baa54bea355e19363e06e7b059d593d73c4059f))
+
+### Features
+
+- Place HMMER domains by their alignment, not their envelope ([3e50f31](https://github.com/GMOD/domains2genome/commit/3e50f318c0cc74672ce63d70357c74014efc0306))
+
 ## [2.5.0](https://github.com/GMOD/domains2genome/compare/v2.4.0...v2.5.0) (2026-12-26)
 
 ### Bug Fixes
