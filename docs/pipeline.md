@@ -55,9 +55,10 @@ HMMER reports every family that clears it, so related families stack on one
 stretch of protein; where two hits overlap by more than half, domains2genome
 keeps the lower E-value. (`pfam_scan` only resolves hits within one Pfam clan.)
 It keeps both where one lies inside the other and Pfam lists the pair as nested,
-such as the CBS domains inserted in IMPDH; the list ships with the package.
-Domains are placed by HMMER's alignment coordinates, as InterProScan reports
-them, not its longer envelope. `hmmsearch --domtblout` output reads too.
+such as the CBS domains inserted in IMPDH, even where an unlisted relative of
+the inner one scores better. The list ships with the package. Domains are placed
+by HMMER's alignment coordinates, as InterProScan reports them, not its longer
+envelope. `hmmsearch --domtblout` output reads too.
 
 hmmscan keeps about two cores busy whatever `--cpu` asks, so for a whole
 proteome, split the proteins and scan the parts at once:
