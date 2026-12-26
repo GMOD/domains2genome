@@ -46,7 +46,7 @@ Seven columns follow the twelve BED ones:
 | `description`                | the InterPro entry's description, else the signature's; `-` from hmmsearch |
 | `source`                     | the analysis: `Pfam`, `SMART`, … or `HMMER`                                |
 | `transcript`                 | the transcript's label in JBrowse: its GFF3 `Name`, else its ID            |
-| `proteinStart`, `proteinEnd` | the residues the domain covers, 1-based; HMMER's alignment coordinates     |
+| `proteinStart`, `proteinEnd` | the residues the domain covers, 1-based; from HMMER, the alignment's       |
 | `evalue`                     | the E-value as the caller wrote it                                         |
 
 Where two coding transcripts share a `Name`, each is labeled by its ID instead.
